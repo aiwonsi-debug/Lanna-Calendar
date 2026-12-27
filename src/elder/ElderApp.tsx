@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   getLannaDate,
   getDirections,
   getDailyRituals,
+  getSongkranLabel,
   LannaCalcResult,
 } from '../utils/lannaCalc';
 import { flagKalaYoks } from '../utils/dayLabels';
@@ -10,22 +11,24 @@ import './elder.css';
 
 /* ============================================================
    ปฏิทินล้านนา ฉบับผู้สูงอายุ (สาขา elder-ui เท่านั้น)
-   โครงหน้าตามภาพจำลองที่ผู้ใช้อนุมัติ 27 ธ.ค. 2569
-   ข้อมูลและกฎเนื้อหาชุดเดียวกับสาขา dispatch-design ทุกประการ:
-   - ตัวอักษรใหญ่ ปุ่มและช่องวันพื้นที่แตะใหญ่ ปรับขนาดตัวอักษรได้และบันทึกค่าไว้
-   - ใช้คำว่า "วันศีล" ไม่ใช้ "วันพระ" ป้ายเต็มคำบรรทัดละป้าย ไม่มีจุลภาค
-   - ไม่มีเครื่องหมายทวิภาคคั่นป้ายกับคำอธิบาย ป้ายตัวหนา คำอธิบายน้ำหนักปกติ
-   - ไม่แต่งคำตัดสินสรุปที่ไม่มีในตำรา
-   - ตัดป้ายวันหล่มหลวงและวันมหามัจจุออก แสดงวันมัจจุพร้อมคำอธิบาย
-   - เกณฑ์วันดีตามกฎที่ถอดจากรายการสรุปปฏิทิน มช. ที่ผู้ใช้ยอมรับ
-   - ชื่อผีตามวงจรฉบับวัดพระธาตุลำปางหลวงเป็นมาตรฐานเดียว
-   - คำอธิบายเฉพาะข้อความที่มีที่มา
+   โครงหน้าตามต้นแบบ v2 ที่ผู้ใช้อนุมัติ 27 ธ.ค. 2569
+   ตารางเดือนอยู่ล่างสุด ส่วนรายละเอียดพับเก็บกดเปิดทีละหัวข้อ
+   ข้อมูลและกฎเนื้อหาชุดเดียวกับสาขา dispatch-design ทุกประการ
+   ใช้คำว่าวันศีล ไม่มีจุลภาคและไม่มีทวิภาคคั่นป้ายกับคำอธิบาย
+   ไม่แต่งคำตัดสินสรุปและไม่แต่งคำอธิบาย
+   ตัดป้ายวันหล่มหลวงและวันมหามัจจุออก แสดงวันมัจจุพร้อมคำอธิบาย
+   เกณฑ์วันดีตามกฎที่ถอดจากรายการสรุปปฏิทิน มช. ที่ผู้ใช้ยอมรับ
+   ชื่อผีตามวงจรฉบับวัดพระธาตุลำปางหลวงเป็นมาตรฐานเดียว
    ============================================================ */
 
 const toArabicDigits = (value: string | number) =>
   value
     .toString()
     .replace(/[๐-๙]/g, (char) => String('๐๑๒๓๔๕๖๗๘๙'.indexOf(char)));
+
+/* แสดงผลโดยไม่มีจุลภาคและไม่มีทวิภาคคั่นป้ายกับคำอธิบาย */
+const cleanText = (value: string | number) =>
+  toArabicDigits(value).replace(/[,]/g, ' ').replace(/\s+/g, ' ').trim();
 
 const THAI_DAYS = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
 const THAI_DAYS_SHORT = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
@@ -64,9 +67,8 @@ function fahMeaning(fah: number): string {
   return 'ไม่เป็นมงคล อย่าทำพิธีหรือกิจกรรมสำคัญ';
 }
 
-/* กฎวันดีตามรายการสรุปปฏิทิน มช. ที่ผู้ใช้ยอมรับ (26 พ.ย. 2569) ชุดเดียวกับสาขา dispatch:
-   วันดี = ไม่ใช่วันร้าย (วันเสีย วันไหม้ วันมัจจุ วันวอดวาย) และมีสิทธิโชค
-   หรือดิถีตรงดิถีประจำวันในสัปดาห์ หรือเป็นวันพญาวัน */
+/* กฎวันดีตามรายการสรุปปฏิทิน มช. ที่ผู้ใช้ยอมรับ (26 พ.ย. 2569) ชุดเดียวกับสาขา dispatch
+   วันดีคือไม่ใช่วันร้ายและมีสิทธิโชค หรือดิถีตรงดิถีประจำวันในสัปดาห์ หรือเป็นวันพญาวัน */
 const DOW_DITHI: Record<number, string> = {
   2: 'ไชยาดิถี',
   3: 'ภัททราดิถี',
@@ -74,23 +76,42 @@ const DOW_DITHI: Record<number, string> = {
   5: 'นันทาดิถี',
   6: 'ริทธาดิถี',
 };
-function isWanDee(r: LannaCalcResult): boolean {
-  if (r.isSia || r.isMai || r.isMachu || r.isWodwai) return false;
-  if (r.sitthiList.length > 0) return true;
-  if (r.isPhayaWan) return true;
-  const want = DOW_DITHI[r.date.getDay()];
-  return want !== undefined && r.panjaDithi === want;
+
+function badDayLabels(r: LannaCalcResult): string[] {
+  const out: string[] = [];
+  if (r.isSia) out.push('วันเสีย');
+  if (r.isMai) out.push('วันไหม้');
+  if (r.isWodwai) out.push('วันวอดวาย');
+  if (r.isMahaMachu || r.isMachu) out.push('วันมัจจุ');
+  return out;
 }
 
-/* ขั้นมาตรวัด: 0 วันเสีย 1 วันปกติ 2 วันดี วันเสียมาก่อนเสมอ */
+function wanDeeReasons(r: LannaCalcResult): string[] {
+  const out: string[] = [];
+  if (r.sitthiList.length > 0) {
+    out.push(`มี${r.sitthiList.map((name) => `วัน${name}`).join(' และ ')}`);
+  }
+  const want = DOW_DITHI[r.date.getDay()];
+  if (want !== undefined && r.panjaDithi === want) {
+    out.push(`ดิถีตรงดิถีประจำวัน${THAI_DAYS[r.date.getDay()]}คือ${r.panjaDithi}`);
+  }
+  if (r.isPhayaWan) out.push('เป็นวันพญาวัน');
+  return out;
+}
+
+function isWanDee(r: LannaCalcResult): boolean {
+  return badDayLabels(r).length === 0 && wanDeeReasons(r).length > 0;
+}
+
+/* ขั้นมาตรวัด 0 วันเสีย 1 วันปกติ 2 วันดี วันเสียมาก่อนเสมอ */
 function gaugeStep(r: LannaCalcResult): number {
   if (r.isSia) return 0;
   if (isWanDee(r)) return 2;
   return 1;
 }
 
-/* ตารางผีกินมาตรฐานเดียวตามคำสั่งผู้ใช้: ยึดฉบับวัดพระธาตุลำปางหลวง
-   (ปฏิทินล้านนา โหรา-ปากเล้ม พ.ศ. 2569 ศูนย์วัฒนธรรมศึกษา มทร.ล้านนา)
+/* ตารางผีกินมาตรฐานเดียวตามคำสั่งผู้ใช้ ยึดฉบับวัดพระธาตุลำปางหลวง
+   ปฏิทินล้านนา โหรา-ปากเล้ม พ.ศ. 2569 ศูนย์วัฒนธรรมศึกษา มทร.ล้านนา
    วงจรสัตว์ 10 ชนิดเรียงตามดิถี ผี คน ไก่ เป็ด หมา หมู วัว ควาย ม้า ช้าง
    ข้อความประกอบเป็นข้อความเดิมของสัตว์ชนิดนั้นจากตารางผีกิ๋นเดิมของแอพ
    เลือกข้อความของข้างเดียวกัน ส่วนวัวมีข้อความเดียวใช้ทั้งสองข้าง
@@ -140,53 +161,22 @@ const UBAKONG_LABELS = ['เช้า', 'สาย', 'เที่ยง', 'บ�
 const ritualIsBad = (description: string) =>
   ['ไม่', 'ห้าม', 'เสีย', 'ภัย', 'ศัตรู', 'ฉิบหาย', 'ทุกข์', 'ตาย'].some((t) => description.includes(t));
 
-/* ไอคอนวาดด้วย SVG เส้นเรียบ ไม่ใช้อิโมจิ */
-const MenuIcon = () => (
-  <svg viewBox="0 0 24 24" width="1.8em" height="1.8em" aria-hidden="true">
-    <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" fill="none" />
-  </svg>
-);
-const GearIcon = () => (
-  <svg viewBox="-2 -2 28 28" width="1.9em" height="1.9em" aria-hidden="true">
-    <path
-      d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Zm8.4 5.1 1.9 1.5-1.8 3.1-2.3-.7a8.6 8.6 0 0 1-2.2 1.3L15.6 21h-3.6l-.4-2.5a8.6 8.6 0 0 1-2.2-1.3l-2.3.7-1.8-3.1 1.9-1.5a8.8 8.8 0 0 1 0-2.6L5.3 9.2l1.8-3.1 2.3.7a8.6 8.6 0 0 1 2.2-1.3L12 3h3.6l.4 2.5a8.6 8.6 0 0 1 2.2 1.3l2.3-.7 1.8 3.1-1.9 1.5a8.8 8.8 0 0 1 0 2.6Z"
-      fill="currentColor"
-      transform="translate(-1.8 -1.2) scale(1.15)"
-    />
-  </svg>
-);
-const HomeIcon = () => (
-  <svg viewBox="0 0 24 24" width="1.35em" height="1.35em" aria-hidden="true">
-    <path d="M12 3.2 21 11h-2.6v9.2h-4.9v-6h-3v6H5.6V11H3Z" fill="currentColor" />
-  </svg>
-);
 const CheckCircleIcon = () => (
-  <svg viewBox="0 0 24 24" width="1.5em" height="1.5em" aria-hidden="true">
+  <svg viewBox="0 0 24 24" width="1.45em" height="1.45em" aria-hidden="true">
     <circle cx="12" cy="12" r="10" fill="#1d9e4b" />
     <path d="m7.5 12.6 3 3 6-6.4" stroke="#ffffff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
   </svg>
 );
 const CrossCircleIcon = () => (
-  <svg viewBox="0 0 24 24" width="1.5em" height="1.5em" aria-hidden="true">
+  <svg viewBox="0 0 24 24" width="1.45em" height="1.45em" aria-hidden="true">
     <circle cx="12" cy="12" r="10" fill="#d92b3a" />
     <path d="m8.2 8.2 7.6 7.6M15.8 8.2l-7.6 7.6" stroke="#ffffff" strokeWidth="2.6" strokeLinecap="round" fill="none" />
   </svg>
 );
-/* ลายดอกบัวข้างแถบล่างตามภาพจำลอง วาดเส้นเรียบด้วย SVG */
-const LotusIcon = () => (
-  <svg viewBox="0 0 48 36" width="2.3em" height="1.7em" aria-hidden="true">
-    <g fill="#f6c453" stroke="#d98a1f" strokeWidth="1.6" strokeLinejoin="round">
-      <path d="M24 4c3.4 4.6 3.4 10 0 15-3.4-5-3.4-10.4 0-15Z" />
-      <path d="M10 10c5 1.6 8.6 5.4 10 11-5.4-.8-9.4-4.8-10-11Z" />
-      <path d="M38 10c-.6 6.2-4.6 10.2-10 11 1.4-5.6 5-9.4 10-11Z" />
-      <path d="M4 22c6.6 6 13.4 8.6 20 8.6S37.4 28 44 22c-2 7-9.6 11-20 11S6 29 4 22Z" fill="#f9d976" />
-    </g>
-  </svg>
-);
 
-/* ขนาดตัวอักษร: ฐาน 18px ค่าเริ่มต้นขยาย 1.1 เท่า ปรับได้ 0.9 ถึง 1.6 เท่า
+/* ขนาดตัวอักษรฐาน 16px ตามต้นแบบ v2 ปรับได้ 0.9 ถึง 1.6 เท่า
    บันทึกใน localStorage เปิดใหม่คงขนาดเดิม */
-const FONT_KEY = 'lanna-elder-font-scale';
+const FONT_KEY = 'lanna-scale';
 const FONT_MIN = 0.9;
 const FONT_MAX = 1.6;
 const FONT_STEP = 0.1;
@@ -198,7 +188,30 @@ function loadFontScale(): number {
   } catch {
     /* localStorage ใช้ไม่ได้ ใช้ค่าเริ่มต้น */
   }
-  return 1.1;
+  return 1;
+}
+
+interface FortuneEntry {
+  label: string;
+  desc?: string;
+  good: boolean;
+}
+
+function Accordion({
+  title,
+  className,
+  children,
+}: {
+  title: string;
+  className: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <details className={`el-accordion ${className}`}>
+      <summary>{title}</summary>
+      <div className="el-accordion-body">{children}</div>
+    </details>
+  );
 }
 
 export default function ElderApp() {
@@ -209,13 +222,7 @@ export default function ElderApp() {
   /* เปิดครั้งแรกเลือกวันปัจจุบันเสมอ */
   const [selectedDate, setSelectedDate] = useState<Date>(today);
   const [fontScale, setFontScale] = useState<number>(() => loadFontScale());
-  const [menuOpen, setMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const topRef = useRef<HTMLDivElement>(null);
-  const ritualsRef = useRef<HTMLElement>(null);
-  const dailyRef = useRef<HTMLDivElement>(null);
-  const fortuneRef = useRef<HTMLDivElement>(null);
-  const gridRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     try {
@@ -227,91 +234,55 @@ export default function ElderApp() {
 
   const info = useMemo(() => getLannaDate(selectedDate), [selectedDate]);
   const kalaYoks = useMemo(() => (info ? flagKalaYoks(info) : []), [info]);
-  /* ป้ายประจำวันและคำอธิบายที่มีที่มา ชุดเดียวกับสาขา dispatch:
-     หัวเรียงหมอนจากตำราบทที่ 14 หน้า 33 ไหม้/วอดวาย/มัจจุจากหมายเหตุท้าย
-     ปฏิทินล้านนา 2569 ฉบับ มช. วันมหามัจจุและวันหล่มหลวงไม่แสดงตามคำสั่งผู้ใช้ */
-  const flagLabels = useMemo(() => {
-    if (!info) return [] as { text: string; kind: string; desc?: string }[];
-    const out: { text: string; kind: string; desc?: string }[] = [];
-    if (info.isMai)
-      out.push({ text: 'วันไหม้', kind: 'bad', desc: 'เป็นวันแห่งความหายนะ ไม่เหมาะกับงานมงคลใดๆ' });
-    if (info.isWodwai)
-      out.push({ text: 'วันวอดวาย', kind: 'bad', desc: 'เป็นวันแห่งความหายนะ ไม่เหมาะกับงานมงคลใดๆ' });
-    if (info.isMahaMachu || info.isMachu)
-      out.push({ text: 'วันมัจจุ', kind: 'bad', desc: 'เป็นวันแห่งความตาย ไม่เหมาะกับงานมงคลใดๆ' });
-    if (info.isHuaRiangMon)
-      out.push({
-        text: 'หัวเรียงหมอน',
-        kind: 'neutral',
-        desc: 'แต่งงานสมรสดีนักแล ต้องเลือกให้ได้ในวันหัวเรียงหมอน จึงจะอยู่ด้วยกันยืนยาวนานและราบรื่น',
-      });
-    return out;
-  }, [info]);
   const directions = useMemo(() => getDirections(selectedDate.getDay()), [selectedDate]);
   const rituals = useMemo(() => getDailyRituals(selectedDate.getDay()), [selectedDate]);
+  const specialDay = useMemo(() => getSongkranLabel(selectedDate), [selectedDate]);
 
-  const monthCells = useMemo(() => {
-    const y = selectedDate.getFullYear();
-    const m = selectedDate.getMonth();
-    const daysInMonth = new Date(y, m + 1, 0).getDate();
-    const firstDow = new Date(y, m, 1).getDay();
-    const cells: ({ date: Date; info: LannaCalcResult | null } | null)[] = [];
-    for (let i = 0; i < firstDow; i++) cells.push(null);
-    for (let d = 1; d <= daysInMonth; d++) {
-      const date = new Date(y, m, d);
-      cells.push({ date, info: getLannaDate(date) });
+  /* กาลโยคและโชคเด่นของวันนั้นแสดงเปิดอยู่เฉพาะรายการที่มีจริง
+     หัวเรียงหมอนจากตำราบทที่ 14 หน้า 33
+     วันไหม้ วันวอดวาย วันมัจจุจากหมายเหตุท้ายปฏิทินล้านนา 2569 ฉบับ มช.
+     วันมหามัจจุและวันหล่มหลวงไม่แสดงตามคำสั่งผู้ใช้ */
+  const fortuneEntries = useMemo<FortuneEntry[]>(() => {
+    if (!info) return [];
+    const out: FortuneEntry[] = kalaYoks.map((ky) => ({
+      label: ky.name,
+      desc: ky.meaning,
+      good: ky.isGood,
+    }));
+    if (info.isMai) {
+      out.push({ label: 'วันไหม้', desc: 'เป็นวันแห่งความหายนะ ไม่เหมาะกับงานมงคลใดๆ', good: false });
     }
-    while (cells.length % 7 !== 0) cells.push(null);
-    return cells;
-  }, [selectedDate]);
+    if (info.isWodwai) {
+      out.push({ label: 'วันวอดวาย', desc: 'เป็นวันแห่งความหายนะ ไม่เหมาะกับงานมงคลใดๆ', good: false });
+    }
+    if (info.isMahaMachu || info.isMachu) {
+      out.push({ label: 'วันมัจจุ', desc: 'เป็นวันแห่งความตาย ไม่เหมาะกับงานมงคลใดๆ', good: false });
+    }
+    if (info.isHuaRiangMon) {
+      out.push({
+        label: 'หัวเรียงหมอน',
+        desc: 'แต่งงานสมรสดีนักแล ต้องเลือกให้ได้ในวันหัวเรียงหมอน จึงจะอยู่ด้วยกันยืนยาวนานและราบรื่น',
+        good: true,
+      });
+    }
+    for (const name of info.sitthiList) {
+      out.push({ label: `วัน${name}`, desc: SITTHI_DESC[name], good: true });
+    }
+    return out;
+  }, [info, kalaYoks]);
 
-  const stepMonth = (n: number) => {
-    setSelectedDate(new Date(selectedDate.getFullYear(), selectedDate.getMonth() + n, 1));
-  };
-  const selectDay = (date: Date) => {
-    setSelectedDate(date);
-    requestAnimationFrame(() => {
-      topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-  };
-  /* ปุ่มหน้าแรกและปุ่มวันนี้: กลับวันปัจจุบันและเลื่อนขึ้นบนสุด */
-  const goToday = () => {
-    setSelectedDate(today);
-    requestAnimationFrame(() => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-  };
-  const scrollToSection = (ref: React.RefObject<HTMLElement | null>) => {
-    setMenuOpen(false);
-    requestAnimationFrame(() => {
-      ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-  };
-  const changeFont = (delta: number) =>
-    setFontScale((s) =>
-      Math.min(FONT_MAX, Math.max(FONT_MIN, Math.round((s + delta) * 10) / 10)),
-    );
-
-  const isToday = sameDay(selectedDate, today);
-  const monthTitle = `${THAI_MONTHS[selectedDate.getMonth()]} ${selectedDate.getFullYear() + 543}`;
-  const headerYear = info
-    ? toArabicDigits(`ปี${info.lannaYear.zodiacLanna} (ปี${info.lannaYear.zodiacThai}) จ.ศ. ${info.cs}`)
-    : '';
-  /* บรรทัดวันที่เต็มตามภาพจำลอง ไม่มีเครื่องหมายทวิภาค */
-  const dateLine = toArabicDigits(
-    `${isToday ? 'วันนี้ ' : ''}วัน${THAI_DAYS[selectedDate.getDay()]}ที่ ${selectedDate.getDate()} ${THAI_MONTHS[selectedDate.getMonth()]} พ.ศ. ${selectedDate.getFullYear() + 543}`,
-  );
-
-  /* คำทำนาย: แยกหัวข้อออกจากข้อความที่ตัวคั่นแรก หัวข้อตัวหนา ไม่มีทวิภาค
-     ตัดวงเล็บออกจากหัวข้อตอนแสดงผล ชื่อสัตว์ยึดวงจรลำปางหลวงมาตรฐานเดียว
-     ชุดเดียวกับสาขา dispatch-design */
+  /* คำทำนายแยกหัวข้อออกจากข้อความที่ตัวคั่นแรก หัวข้อตัวหนา ไม่มีทวิภาค
+     ตัดวงเล็บออกจากหัวข้อตอนแสดงผล ชื่อสัตว์ยึดวงจรลำปางหลวงมาตรฐานเดียว */
   const fortuneLines = useMemo(() => {
     if (!info) return [] as { head: string; rest: string }[];
     const out: { head: string; rest: string }[] = [];
     const splitHead = (text: string) => {
       const i = text.indexOf(':');
-      if (i < 0) return { head: text.replace(/[()]/g, ''), rest: '' };
-      return { head: text.slice(0, i).replace(/[()]/g, ''), rest: text.slice(i + 1).trimStart() };
+      if (i < 0) return { head: cleanText(text.replace(/[()]/g, '')), rest: '' };
+      return {
+        head: cleanText(text.slice(0, i).replace(/[()]/g, '')),
+        rest: cleanText(text.slice(i + 1)),
+      };
     };
     const animal = PHI_KIN_ANIMAL[info.phase]?.[info.lunarDay];
     if (info.wanMuai) {
@@ -326,206 +297,217 @@ export default function ElderApp() {
     return out;
   }, [info]);
 
+  const monthCells = useMemo(() => {
+    const y = selectedDate.getFullYear();
+    const m = selectedDate.getMonth();
+    const daysInMonth = new Date(y, m + 1, 0).getDate();
+    const firstDow = new Date(y, m, 1).getDay();
+    const cells: (Date | null)[] = [];
+    for (let i = 0; i < firstDow; i++) cells.push(null);
+    for (let d = 1; d <= daysInMonth; d++) cells.push(new Date(y, m, d));
+    while (cells.length % 7 !== 0) cells.push(null);
+    return cells;
+  }, [selectedDate]);
+
+  const stepMonth = (n: number) => {
+    const y = selectedDate.getFullYear();
+    const m = selectedDate.getMonth() + n;
+    const lastDay = new Date(y, m + 1, 0).getDate();
+    setSelectedDate(new Date(y, m, Math.min(selectedDate.getDate(), lastDay)));
+  };
+  const selectDay = (date: Date) => {
+    setSelectedDate(date);
+    requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  };
+  const goToday = () => {
+    setSelectedDate(today);
+    requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  };
+  const changeFont = (delta: number) =>
+    setFontScale((s) =>
+      Math.min(FONT_MAX, Math.max(FONT_MIN, Math.round((s + delta) * 10) / 10)),
+    );
+
+  const isToday = sameDay(selectedDate, today);
+  const monthTitle = cleanText(`${THAI_MONTHS[selectedDate.getMonth()]} ${selectedDate.getFullYear() + 543}`);
+  const yearLine = info
+    ? cleanText(`ปี${info.lannaYear.zodiacThai} (${info.lannaYear.zodiacLanna}) จ.ศ. ${info.cs}`)
+    : '';
+  const dateLine = cleanText(
+    `${isToday ? 'วันนี้ ' : ''}วัน${THAI_DAYS[selectedDate.getDay()]}ที่ ${selectedDate.getDate()} ${THAI_MONTHS[selectedDate.getMonth()]} พ.ศ. ${selectedDate.getFullYear() + 543}`,
+  );
+  const lunarLine = info
+    ? cleanText(
+        `${info.phase} ${info.lunarDay} ค่ำ เดือน${info.lannaMonthName}${info.isSin ? ' วันศีล' : ''}${specialDay ? ` ${specialDay}` : ''}`,
+      )
+    : '';
+
   const step = info ? gaugeStep(info) : 1;
   const gaugeLabels = ['วันเสีย', 'วันปกติ', 'วันดี'];
+  const badLabels = info ? badDayLabels(info) : [];
+  const deeReasons = info ? wanDeeReasons(info) : [];
+  const wanDee = info ? isWanDee(info) : false;
 
   return (
-    <div className="el-root" style={{ fontSize: `${18 * fontScale}px` }}>
+    <div className="el-root" style={{ fontSize: `${16 * fontScale}px` }}>
       <header className="el-header">
-        <button
-          className="el-header-btn"
-          onClick={() => { setMenuOpen((v) => !v); setSettingsOpen(false); }}
-          aria-label="เมนูลัดไปส่วนต่าง ๆ ของหน้า"
-          aria-expanded={menuOpen}
-        >
-          <MenuIcon />
-        </button>
-        <div className="el-header-center">
-          <div className="el-header-title">ปฏิทินล้านนา</div>
-          <div className="el-header-sub">ฉบับผู้สูงอายุ</div>
+        <div className="el-header-title">
+          ปฏิทินล้านนา
+          <span>ฉบับผู้สูงอายุ</span>
         </div>
         <button
-          className="el-header-btn"
-          onClick={() => { setSettingsOpen((v) => !v); setMenuOpen(false); }}
-          aria-label="ตั้งค่าขนาดตัวอักษร"
+          className="el-settings-button"
+          type="button"
+          onClick={() => setSettingsOpen((v) => !v)}
+          aria-controls="el-settings"
           aria-expanded={settingsOpen}
         >
-          <GearIcon />
+          ตั้งค่า
         </button>
       </header>
 
-      {menuOpen && (
-        <nav className="el-panel" aria-label="เมนูลัด">
-          <button className="el-panel-btn" onClick={() => scrollToSection(ritualsRef)}>กิจกรรมประจำวัน</button>
-          <button className="el-panel-btn" onClick={() => scrollToSection(dailyRef)}>ข้อมูลประจำวัน</button>
-          <button className="el-panel-btn" onClick={() => scrollToSection(fortuneRef)}>โชคและฤกษ์</button>
-          <button className="el-panel-btn" onClick={() => scrollToSection(gridRef)}>ตารางเดือน</button>
-        </nav>
-      )}
       {settingsOpen && (
-        <div className="el-panel" aria-label="ตั้งค่าขนาดตัวอักษร">
-          <div className="el-settings-row">
-            <span>ขนาดตัวอักษรปัจจุบัน {toArabicDigits(Math.round(fontScale * 100))}%</span>
-          </div>
-          <div className="el-settings-row">
-            <button
-              className="el-panel-btn"
-              onClick={() => changeFont(-FONT_STEP)}
-              disabled={fontScale <= FONT_MIN}
-              aria-label="ลดขนาดตัวอักษร"
-            >
-              A- ลดขนาด
-            </button>
-            <button
-              className="el-panel-btn"
-              onClick={() => changeFont(FONT_STEP)}
-              disabled={fontScale >= FONT_MAX}
-              aria-label="เพิ่มขนาดตัวอักษร"
-            >
-              A+ เพิ่มขนาด
-            </button>
-          </div>
-        </div>
+        <section className="el-settings" id="el-settings" aria-label="ตั้งค่าขนาดตัวอักษร">
+          <p>
+            ขนาดตัวอักษร <span aria-live="polite">{cleanText(Math.round(fontScale * 100))}%</span>
+          </p>
+          <button type="button" onClick={() => changeFont(-FONT_STEP)} disabled={fontScale <= FONT_MIN}>
+            ลดขนาด
+          </button>
+          <button type="button" onClick={() => changeFont(FONT_STEP)} disabled={fontScale >= FONT_MAX}>
+            เพิ่มขนาด
+          </button>
+        </section>
       )}
 
-      <main className="el-paper" ref={topRef}>
-        {/* แถบเดือนด้านบนมีลูกศรเลื่อนเดือนทั้งสองข้างตามภาพจำลอง
-            คำสั่งใหม่ของผู้ใช้สำหรับฉบับนี้ */}
-        <div className="el-monthbar">
-          <button className="el-monthbar-btn" onClick={() => stepMonth(-1)} aria-label="เดือนก่อนหน้า">&lt;</button>
-          <div className="el-monthbar-center">
-            <div className="el-monthbar-title">{toArabicDigits(monthTitle)}</div>
-            <div className="el-monthbar-year">{headerYear}</div>
-          </div>
-          <button className="el-monthbar-btn" onClick={() => stepMonth(1)} aria-label="เดือนถัดไป">&gt;</button>
-        </div>
-
+      <main className="el-main">
         {info && (
           <>
-            {/* บรรทัดวันที่และจันทรคติจัดกลางตามภาพจำลอง ไม่มีลูกศรเลื่อนวัน
-                เลื่อนวันด้วยการแตะตารางเดือน */}
-            <div className="el-dateblock">
-              <div className="el-dateline">{dateLine}</div>
-              <div className="el-lunarline">
-                <span style={{ whiteSpace: 'nowrap' }}>{toArabicDigits(`${info.phase} ${info.lunarDay} ค่ำ`)}</span>{' '}
-                <span style={{ whiteSpace: 'nowrap' }}>{toArabicDigits(`เดือน${info.lannaMonthName}${info.isSin ? ' วันศีล' : ''}`)}</span>
-              </div>
-            </div>
-
-            {/* มาตรวัดสามขั้นแบบแถบสี ขั้นที่ตรงกับวันนี้เน้นชัด */}
-            <div className="el-gauge" aria-label={`มาตรวัดวันนี้ ${gaugeLabels[step]}`}>
-              {gaugeLabels.map((label, i) => (
-                <div key={label} className={`el-gauge-cell step-${i}${i === step ? ' active' : ''}`}>
-                  <div className="el-gauge-label">{label}</div>
-                  <div className="el-gauge-bar" />
-                </div>
-              ))}
-            </div>
-
-            <section className="el-section el-anchor" ref={ritualsRef}>
-              <h2 className="el-section-title">ชื่อวันและกิจกรรมประจำวัน</h2>
-              <div className="el-rituals">
-                {rituals.map((r, i) => (
-                  <div key={i} className="el-ritual-row">
-                    <span>{toArabicDigits(r.title)}</span>
-                    <b style={{ color: ritualIsBad(r.description) ? 'var(--el-bad-strong)' : 'var(--el-good-strong)' }}>
-                      {toArabicDigits(r.description)}
-                    </b>
+            <section className="el-panel el-summary" aria-live="polite">
+              <div className="el-date-line">{dateLine}</div>
+              <div className="el-lunar-line">{lunarLine}</div>
+              <div className="el-gauge" aria-label={`มาตรวัดวันนี้ ${gaugeLabels[step]}`}>
+                {gaugeLabels.map((label, i) => (
+                  <div key={label} className={`el-gauge-cell step-${i}${i === step ? ' active' : ''}`}>
+                    <div className="el-gauge-label">{label}</div>
+                    <div className="el-gauge-bar" />
                   </div>
                 ))}
               </div>
             </section>
 
-            {/* ข้อมูลประจำวันเป็นกล่องสีฟ้ากล่องเดียวมีวันไทอยู่ภายในตามภาพจำลอง
-                จากนั้นกล่องเก้ากองสีม่วง กล่องดิถีสีเขียวและกล่องฟ้าตีแส่งสีเหลือง
-                ป้ายอยู่คอลัมน์ซ้าย */}
-            <div className="el-boxes el-anchor" ref={dailyRef}>
-              <div className="el-box blue">
-                <div className="el-box-heading">ข้อมูลประจำวัน</div>
-                <div className="el-box-indent">
-                  <b>วันไท</b>{' '}
-                  <span style={{ whiteSpace: 'nowrap' }}>{toArabicDigits(`วัน${info.wanThai}`)}</span>
-                  {info.wanThaiDesc && info.wanThaiDesc !== '-' ? <> {toArabicDigits(info.wanThaiDesc)}</> : null}
-                </div>
-              </div>
-              <div className="el-box purple">
-                <div className="el-box-heading">เก้ากอง</div>
-                <div className="el-box-indent">
-                  <span style={{ whiteSpace: 'nowrap' }}>{toArabicDigits(info.kaoKong)}</span>
-                  {info.kaoKongDesc && info.kaoKongDesc !== '-' ? <> {toArabicDigits(info.kaoKongDesc)}</> : null}
-                </div>
-              </div>
-              <div className="el-box green el-box-side">
-                <div className="el-box-label">ดิถี</div>
-                <div>
-                  <span style={{ whiteSpace: 'nowrap' }}>{toArabicDigits(info.panjaDithi)}</span>
-                  {DITHI_DESC[info.panjaDithi] ? <> {DITHI_DESC[info.panjaDithi]}</> : null}
-                </div>
-              </div>
-              <div className="el-box yellow el-box-side">
-                <div className="el-box-label">ฟ้าตีแส่ง</div>
-                <div>
-                  <span style={{ whiteSpace: 'nowrap' }}>{toArabicDigits(`เศษ ${info.fahTeeSang}`)}</span>{' '}
-                  {fahMeaning(info.fahTeeSang)}
-                </div>
-              </div>
-            </div>
-
-            {/* โชคและฤกษ์เป็นกล่องสีตามกลุ่ม ป้ายอยู่คอลัมน์ซ้ายตามภาพจำลอง
-                กาลโยคดีและสิทธิโชคและหัวเรียงหมอนสีเขียว
-                กาลโยคร้ายและวันไหม้ วันวอดวาย วันมัจจุสีชมพู */}
-            <div className="el-boxes el-anchor" ref={fortuneRef}>
-              {kalaYoks.map((ky, i) => (
-                <div key={i} className={`el-box el-box-side ${ky.isGood ? 'green' : 'pink'}`}>
-                  <div className="el-box-label">{toArabicDigits(ky.name)}</div>
-                  <div>{toArabicDigits(ky.meaning)}</div>
-                </div>
-              ))}
-              {flagLabels.map((f) => (
-                <div key={f.text} className={`el-box el-box-side ${f.kind === 'bad' ? 'pink' : 'green'}`}>
-                  <div className="el-box-label">{toArabicDigits(f.text)}</div>
-                  <div>{f.desc ? toArabicDigits(f.desc) : ''}</div>
-                </div>
-              ))}
-              {info.sitthiList.map((s) =>
-                SITTHI_DESC[s] ? (
-                  <div key={s} className="el-box el-box-side green">
-                    <div className="el-box-label">{toArabicDigits(`วัน${s}`)}</div>
-                    <div>{toArabicDigits(SITTHI_DESC[s])}</div>
+            <section className="el-panel">
+              <h2 className="el-section-title">กิจกรรมประจำวัน</h2>
+              <div className="el-rituals">
+                {rituals.map((r, i) => (
+                  <div key={i} className="el-ritual-row">
+                    <strong>{cleanText(r.title)}</strong>
+                    <strong className={ritualIsBad(r.description) ? 'el-bad-text' : 'el-good-text'}>
+                      {cleanText(r.description)}
+                    </strong>
                   </div>
-                ) : null,
+                ))}
+              </div>
+            </section>
+
+            <section className="el-directions" aria-label="ทิศศรีและกาลกิณี">
+              <div className="el-direction good">
+                <CheckCircleIcon />
+                <div>
+                  ทิศศรี (มงคล)
+                  <strong>{cleanText(directions.sri)}</strong>
+                </div>
+              </div>
+              <div className="el-direction bad">
+                <CrossCircleIcon />
+                <div>
+                  กาลกิณี (ห้าม)
+                  <strong>{cleanText(directions.ka)}</strong>
+                </div>
+              </div>
+            </section>
+
+            {fortuneEntries.length > 0 && (
+              <section className="el-panel el-fortune">
+                <h2 className="el-section-title">กาลโยคและโชคประจำวัน</h2>
+                {fortuneEntries.map((entry) => (
+                  <p key={entry.label} className="el-fortune-entry">
+                    <strong className={entry.good ? 'el-good-text' : 'el-bad-text'}>
+                      {cleanText(entry.label)}
+                    </strong>
+                    {entry.desc ? <> {cleanText(entry.desc)}</> : null}
+                  </p>
+                ))}
+              </section>
+            )}
+
+            <Accordion title="วันดีและวันเสีย" className="yellow">
+              <p>
+                <strong>{info.isSia ? 'วันเสีย' : wanDee ? 'วันดี' : 'วันปกติ'}</strong>
+              </p>
+              {info.isSia && <p>วันนี้เป็นวันเสียตามเกณฑ์ปฏิทินล้านนา</p>}
+              {badLabels.filter((label) => label !== 'วันเสีย').length > 0 && (
+                <p>วันนี้เป็น{badLabels.filter((label) => label !== 'วันเสีย').join(' และ ')}</p>
               )}
-              <div className="el-dirboxes">
-                <div className="el-dirbox good">
-                  <CheckCircleIcon />
-                  <div>
-                    ทิศศรี (มงคล)<br />
-                    <b>{toArabicDigits(directions.sri)}</b>
-                  </div>
-                </div>
-                <div className="el-dirbox bad">
-                  <CrossCircleIcon />
-                  <div>
-                    กาลกิณี (ห้าม)<br />
-                    <b>{toArabicDigits(directions.ka)}</b>
-                  </div>
-                </div>
-              </div>
-            </div>
+              {deeReasons.map((reason) => (
+                <p key={reason}>{cleanText(reason)}</p>
+              ))}
+              {wanDee && <p>ไม่เป็นวันร้ายตามเกณฑ์วันดี</p>}
+              {!wanDee && deeReasons.length > 0 && badLabels.length > 0 && (
+                <p>จึงไม่นับเป็นวันดีตามเกณฑ์</p>
+              )}
+              {!info.isSia && !wanDee && deeReasons.length === 0 && (
+                <p>ไม่มีสิทธิโชค ดิถีไม่ตรงดิถีประจำวัน และไม่เป็นวันพญาวัน</p>
+              )}
+            </Accordion>
 
-            <section className="el-section">
-              <h2 className="el-section-title">ฤกษ์เดินทาง อุบากอง</h2>
+            <Accordion title="วันศีล" className="green">
+              {info.isSin ? (
+                <p>
+                  <strong>วันศีล</strong> {cleanText(`${info.phase} ${info.lunarDay} ค่ำ เดือน${info.lannaMonthName}`)}
+                </p>
+              ) : (
+                <p>วันนี้ไม่ใช่วันศีล</p>
+              )}
+            </Accordion>
+
+            <Accordion title="วันไท" className="blue">
+              <p>
+                <strong>{cleanText(`วัน${info.wanThai}`)}</strong>
+                {info.wanThaiDesc && info.wanThaiDesc !== '-' ? <> {cleanText(info.wanThaiDesc)}</> : null}
+              </p>
+            </Accordion>
+
+            <Accordion title="เก้ากอง" className="purple">
+              <p>
+                <strong>{cleanText(info.kaoKong)}</strong>
+                {info.kaoKongDesc && info.kaoKongDesc !== '-' ? <> {cleanText(info.kaoKongDesc)}</> : null}
+              </p>
+            </Accordion>
+
+            <Accordion title="ดิถี" className="teal">
+              <p>
+                <strong>{cleanText(info.panjaDithi)}</strong>
+                {DITHI_DESC[info.panjaDithi] ? <> {cleanText(DITHI_DESC[info.panjaDithi])}</> : null}
+              </p>
+            </Accordion>
+
+            <Accordion title="ฟ้าตีแส่ง" className="amber">
+              <p>
+                <strong>{cleanText(`เศษ ${info.fahTeeSang}`)}</strong> {cleanText(fahMeaning(info.fahTeeSang))}
+              </p>
+            </Accordion>
+
+            <Accordion title="ฤกษ์เดินทางอุบากอง" className="neutral">
               <div className="el-ubakong">
                 {UBAKONG_LABELS.map((label, i) => {
                   const score = UBAKONG_GRID[selectedDate.getDay()][i];
                   const cls = score === 4 ? 'good' : score === 1 || score === -1 ? 'bad' : 'normal';
                   const sym = score === 4 ? '••••' : score === 1 ? '•' : score === -1 ? '×' : '๐';
-                  const color = score === 4 ? 'var(--el-good-strong)' : score === 1 || score === -1 ? 'var(--el-bad-strong)' : 'var(--el-neutral-strong)';
                   return (
-                    <div key={i} className={`el-ubakong-cell ${cls}`}>
+                    <div key={label} className={`el-ubakong-cell ${cls}`}>
                       {label}
-                      <br />
-                      <span className="el-ubakong-sym" style={{ color }}>{sym}</span>
+                      <span>{sym}</span>
                     </div>
                   );
                 })}
@@ -536,94 +518,75 @@ export default function ElderApp() {
                 <span>๐ = ปกติ</span>
                 <span>× = ห้ามไป</span>
               </div>
-            </section>
+            </Accordion>
 
-            {fortuneLines.length > 0 && (
-              <section className="el-section">
-                <h2 className="el-section-title">คำทำนาย</h2>
-                {fortuneLines.map((line, i) => (
-                  <p key={i} className="el-entry">
-                    <b>{toArabicDigits(line.head)}</b>
-                    {line.rest ? <> {toArabicDigits(line.rest)}</> : null}
+            <Accordion title="คำทำนายวันม้วยและผีกิ๋น" className="pink">
+              {fortuneLines.length > 0 ? (
+                fortuneLines.map((line, i) => (
+                  <p key={i}>
+                    <strong>{line.head}</strong>
+                    {line.rest ? <> {line.rest}</> : null}
                   </p>
-                ))}
-              </section>
-            )}
-
-            {/* ตารางเดือนตามภาพจำลอง: แถบหัวสีน้ำเงินมีลูกศรและชื่อเดือน
-                ช่องวันเฉพาะเลขวัน วันอาทิตย์แดง วันเสาร์น้ำเงิน
-                วันที่เลือกพื้นแดงทึบมุมมน วันนี้มีวงแหวนแยกจากวันที่เลือก */}
-            <section className="el-section el-anchor" ref={gridRef}>
-              <div className="el-gridbar">
-                <button className="el-gridbar-btn" onClick={() => stepMonth(-1)} aria-label="เดือนก่อนหน้า">&lt;</button>
-                <div className="el-gridbar-title">{toArabicDigits(monthTitle)}</div>
-                <button className="el-gridbar-btn" onClick={() => stepMonth(1)} aria-label="เดือนถัดไป">&gt;</button>
-              </div>
-              {!isToday && (
-                <button className="el-today-btn" onClick={goToday}>กลับไปวันนี้</button>
+                ))
+              ) : (
+                <p>ไม่มีในวันนี้</p>
               )}
-              <div className="el-monthgrid">
-                {THAI_DAYS_SHORT.map((label, i) => (
-                  <div key={i} className="el-monthgrid-head">{label}</div>
+            </Accordion>
+
+            <section className="el-panel el-calendar" aria-label="ตารางเดือน">
+              <div className="el-calendar-nav">
+                <button type="button" onClick={() => stepMonth(-1)} aria-label="เดือนก่อนหน้า">
+                  ‹
+                </button>
+                <div>
+                  <h2>{monthTitle}</h2>
+                  <div className="el-year-line">{yearLine}</div>
+                </div>
+                <button type="button" onClick={() => stepMonth(1)} aria-label="เดือนถัดไป">
+                  ›
+                </button>
+              </div>
+              <div className="el-weekdays" aria-hidden="true">
+                {THAI_DAYS_SHORT.map((label) => (
+                  <div key={label}>{label}</div>
                 ))}
-                {monthCells.map((cell, idx) => {
-                  if (!cell) return <div key={idx} className="el-cell-empty" />;
-                  const { date } = cell;
+              </div>
+              <div className="el-days" aria-label="เลือกวันที่">
+                {monthCells.map((date, idx) => {
+                  if (!date) return <div key={idx} className="el-day-empty" aria-hidden="true" />;
                   const cellToday = sameDay(date, today);
                   const cellSelected = sameDay(date, selectedDate);
                   const dow = date.getDay();
                   return (
                     <button
                       key={idx}
-                      className={`el-cell${cellSelected ? ' selected' : ''}${dow === 0 ? ' sun' : ''}${dow === 6 ? ' sat' : ''}`}
+                      type="button"
+                      className={[
+                        dow === 0 ? 'sun' : '',
+                        dow === 6 ? 'sat' : '',
+                        cellSelected ? 'selected' : '',
+                        cellToday ? 'today' : '',
+                      ].filter(Boolean).join(' ')}
                       onClick={() => selectDay(date)}
-                      aria-label={toArabicDigits(`วันที่ ${date.getDate()}${cellToday ? ' วันนี้' : ''}`)}
+                      aria-label={cleanText(
+                        `วันที่ ${date.getDate()} ${THAI_MONTHS[date.getMonth()]} พ.ศ. ${date.getFullYear() + 543}${cellToday ? ' วันนี้' : ''}`,
+                      )}
                       aria-pressed={cellSelected}
                       aria-current={cellToday ? 'date' : undefined}
                     >
-                      <span className={`el-cell-num${cellToday ? ' today' : ''}`}>
-                        {toArabicDigits(date.getDate())}
-                      </span>
+                      <span className="el-day-num">{cleanText(date.getDate())}</span>
                     </button>
                   );
                 })}
-              </div>
-              <div className="el-colophon">
-                ข้อมูลคำนวณจากสูตรปฏิทินล้านนา ฉบับวัดธาตุคำและมหาวิทยาลัยเชียงใหม่
               </div>
             </section>
           </>
         )}
       </main>
 
-      {/* แถบล่างสีน้ำเงินเข้มตามภาพจำลอง: A- ลดขนาด หน้าแรกไอคอนบ้าน A+ เพิ่มขนาด
-          ตกแต่งข้างด้วยลายดอกบัว SVG */}
-      <nav className="el-bottombar" aria-label="แถบเครื่องมือ">
-        <span className="el-lotus" aria-hidden="true"><LotusIcon /></span>
-        <button
-          className="el-bottom-btn"
-          onClick={() => changeFont(-FONT_STEP)}
-          disabled={fontScale <= FONT_MIN}
-          aria-label="ลดขนาดตัวอักษร"
-        >
-          <span className="el-bottom-btn-big">A-</span>
-          <span>ลดขนาด</span>
-        </button>
-        <button className="el-bottom-btn" onClick={goToday} aria-label="หน้าแรก กลับวันปัจจุบัน">
-          <HomeIcon />
-          <span>หน้าแรก</span>
-        </button>
-        <button
-          className="el-bottom-btn"
-          onClick={() => changeFont(FONT_STEP)}
-          disabled={fontScale >= FONT_MAX}
-          aria-label="เพิ่มขนาดตัวอักษร"
-        >
-          <span className="el-bottom-btn-big">A+</span>
-          <span>เพิ่มขนาด</span>
-        </button>
-        <span className="el-lotus" aria-hidden="true"><LotusIcon /></span>
-      </nav>
+      <footer className="el-footer">
+        <button type="button" onClick={goToday}>กลับมาวันนี้</button>
+      </footer>
     </div>
   );
 }

@@ -1,176 +1,183 @@
 /* ปฏิทินล้านนา ฉบับผู้สูงอายุ (สาขา elder-ui)
-   โครงและโทนสีตามภาพจำลองที่ผู้ใช้อนุมัติและสั่งว่า "เหมือนรูปนี้" 27 ธ.ค. 2569
-   ขนาดตัวอักษรทุกจุดเป็น em เทียบกับฐานที่ผู้ใช้ปรับได้ (18px คูณตัวคูณ)
-   พื้นที่แตะ: ปุ่มอย่างน้อย 48px ช่องวันสูงอย่างน้อย 64px */
+   โครงและโทนสีตามต้นแบบ v2 ที่ผู้ใช้อนุมัติ 27 ธ.ค. 2569
+   ตารางเดือนอยู่ล่างสุด ส่วนรายละเอียดพับเก็บกดเปิดทีละหัวข้อ
+   ขนาดตัวอักษรฐาน 16px ปรับได้จากแผงตั้งค่าและบันทึกค่าไว้ */
 
 :root {
-  --el-blue: #0b5cb8;
-  --el-blue-dark: #083f7e;
-  --el-paper: #faf3df;
-  --el-ink: #241d12;
-  --el-muted: #5a5344;
-  --el-border: #ddd0ac;
-  --el-bad-strong: #c4001d;
-  --el-good-strong: #0a6b22;
-  --el-neutral-strong: #43566a;
+  --el-navy: #174f91;
+  --el-navy-dark: #103d73;
+  --el-paper: #fffaf0;
+  --el-ink: #30291f;
+  --el-muted: #665e52;
+  --el-line: #d8cdb9;
+  --el-red: #a8202c;
+  --el-green: #176b38;
 }
 
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  background: #e9e2cf;
-  font-family: "Thonburi", "Leelawadee UI", "Segoe UI", Tahoma, sans-serif;
+  background: #e7e3da;
   color: var(--el-ink);
+  font-family: system-ui, "Noto Sans Thai", "Thonburi", "Leelawadee UI", sans-serif;
 }
+
+button { font: inherit; }
 
 .el-root {
   max-width: 760px;
+  min-height: 100vh;
   margin: 0 auto;
   background: var(--el-paper);
-  min-height: 100vh;
-  line-height: 1.55;
-  /* เผื่อที่ให้แถบล่างคงที่ไม่บังเนื้อหา */
-  padding-bottom: 6.5em;
+  line-height: 1.5;
 }
 
-/* ส่วนหัวสีน้ำเงินเข้ม: ปุ่มเมนูซ้าย ชื่อแอพกลาง ปุ่มตั้งค่าขวา */
 .el-header {
-  background: linear-gradient(180deg, var(--el-blue), var(--el-blue-dark));
-  color: #ffffff;
   display: grid;
-  grid-template-columns: 3.2em minmax(0, 1fr) 3.2em;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  padding: 0.55em 0.4em 0.65em;
+  gap: 0.75em;
+  padding: 0.75em 1em;
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--el-navy), var(--el-navy-dark));
 }
-.el-header-center { text-align: center; min-width: 0; }
-.el-header-title { font-size: 1.9em; font-weight: 800; line-height: 1.25; }
-.el-header-sub { font-size: 1.2em; font-weight: 700; line-height: 1.3; }
-.el-header-btn {
-  min-width: 52px;
+
+.el-header-title {
+  font-size: 1.38em;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.el-header-title span {
+  display: block;
+  font-size: 0.8em;
+  font-weight: 600;
+}
+
+.el-settings-button {
+  min-width: 64px;
+  min-height: 48px;
+  padding: 0.35em 0.7em;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  border-radius: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.el-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  align-items: center;
+  margin: 8px 6px 0;
+  padding: 0.8em;
+  background: #fffdf7;
+  border: 2px solid var(--el-line);
+  border-radius: 18px;
+}
+
+.el-settings p {
+  width: 100%;
+  margin: 0;
+  font-weight: 800;
+}
+
+.el-settings button {
+  flex: 1;
   min-height: 52px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #ffffff;
-  background: transparent;
-  border: none;
-  border-radius: 0.5em;
+  color: var(--el-navy-dark);
+  background: #ffffff;
+  border: 2px solid var(--el-navy);
+  border-radius: 14px;
+  font-weight: 900;
   cursor: pointer;
-  font-family: inherit;
 }
 
-/* แผงเมนูลัดและแผงตั้งค่าขนาดตัวอักษร */
-.el-panel {
-  background: #fffdf6;
-  border-bottom: 2px solid var(--el-border);
-  padding: 0.6em 0.7em;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5em;
+.el-settings button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
-.el-panel-btn {
-  min-height: 54px;
-  font-family: inherit;
-  font-size: 1.15em;
-  font-weight: 800;
-  color: var(--el-blue-dark);
-  background: #eef4fd;
-  border: 2px solid var(--el-blue);
-  border-radius: 0.6em;
-  cursor: pointer;
-  padding: 0.4em 0.7em;
-}
-.el-panel-btn:disabled { opacity: 0.45; cursor: default; }
-.el-settings-row {
-  display: flex;
-  gap: 0.5em;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.15em;
-  font-weight: 700;
-}
-.el-settings-row .el-panel-btn { flex: 1; }
 
-.el-paper { padding: 0.6em 0.55em 1em; }
-
-/* ส่วนที่เมนูลัดเลื่อนไปหา เผื่อระยะจากขอบบน */
-.el-anchor { scroll-margin-top: 0.6em; }
-
-/* แถบเดือนด้านบนมีลูกศรเลื่อนเดือนทั้งสองข้างตามภาพจำลอง */
-.el-monthbar {
+.el-main {
   display: grid;
-  grid-template-columns: 2.6em minmax(0, 1fr) 2.6em;
-  align-items: start;
-  text-align: center;
-  border: 2px solid var(--el-border);
-  border-radius: 0.9em 0.9em 0 0;
-  background: #fdf8ea;
-  padding: 0.45em 0.3em 0.35em;
+  gap: 0.55em;
+  padding: 8px 6px 5.4em;
 }
-.el-monthbar-center { min-width: 0; }
-.el-monthbar-title { font-size: 1.75em; font-weight: 800; line-height: 1.3; }
-.el-monthbar-year { font-size: 1.02em; font-weight: 600; color: #3d372a; white-space: nowrap; }
-.el-monthbar-btn {
-  min-width: 48px;
-  min-height: 56px;
-  font-size: 1.5em;
+
+.el-panel {
+  padding: 0.8em;
+  background: #fffdf7;
+  border: 2px solid var(--el-line);
+  border-radius: 18px;
+}
+
+.el-section-title {
+  margin: 0 0 0.45em;
+  font-size: 1.12em;
+  font-weight: 900;
+  line-height: 1.35;
+}
+
+.el-summary {
+  text-align: center;
+}
+
+.el-date-line {
+  padding: 0.55em;
+  background: #eef3fb;
+  border-radius: 12px;
+  font-size: 1.12em;
   font-weight: 800;
-  color: var(--el-ink);
-  background: transparent;
-  border: none;
-  border-radius: 0.5em;
-  cursor: pointer;
-  font-family: inherit;
+  line-height: 1.4;
 }
 
-/* บรรทัดวันที่และจันทรคติจัดกลาง ไม่มีลูกศรเลื่อนวัน */
-.el-dateblock {
-  text-align: center;
-  border: 2px solid var(--el-border);
-  border-top: none;
-  background: #fdf8ea;
-  padding: 0.35em 0.4em 0.2em;
+.el-lunar-line {
+  margin-top: 0.35em;
+  font-size: 1.05em;
+  font-weight: 700;
+  line-height: 1.4;
 }
-.el-dateline { font-size: 1.08em; font-weight: 700; line-height: 1.4; white-space: nowrap; }
-.el-lunarline { font-size: 1.28em; font-weight: 700; line-height: 1.4; }
 
-/* มาตรวัดสามขั้น: แถบสีเต็มทั้งสามช่อง แดง ครีม เขียว
-   ขั้นที่ตรงกับวันปัจจุบันป้ายใหญ่และสีเข้มชัดกว่าขั้นอื่น ไม่มีตัวเลข */
+/* มาตรวัดสามขั้นแบบแถบสีแดง ครีม เขียว ขั้นที่ตรงเน้นชัด ไม่มีตัวเลข */
 .el-gauge {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
+  gap: 0.45em;
+  margin-top: 0.55em;
   text-align: center;
-  border: 2px solid var(--el-border);
-  border-top: none;
-  border-radius: 0 0 0.9em 0.9em;
-  background: #fdf8ea;
-  padding: 0.45em 0.5em 0.7em;
-  margin-bottom: 0.65em;
 }
-.el-gauge-cell { padding: 0 0.35em; }
-.el-gauge-cell + .el-gauge-cell { border-left: 2px solid #e7dec6; }
+
+.el-gauge-cell {
+  min-width: 0;
+}
+
 .el-gauge-label {
-  font-size: 1.3em;
-  font-weight: 800;
-  line-height: 1.35;
-  min-height: 1.75em;
+  min-height: 1.65em;
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  font-size: 1.12em;
+  font-weight: 900;
+  line-height: 1.3;
 }
+
 .el-gauge-cell.step-0 .el-gauge-label { color: #d98a92; }
 .el-gauge-cell.step-1 .el-gauge-label { color: #8a7c5c; }
 .el-gauge-cell.step-2 .el-gauge-label { color: #7fae8b; }
-.el-gauge-cell.active .el-gauge-label { font-size: 1.65em; }
-.el-gauge-cell.step-0.active .el-gauge-label { color: var(--el-bad-strong); }
+.el-gauge-cell.active .el-gauge-label { font-size: 1.38em; }
+.el-gauge-cell.step-0.active .el-gauge-label { color: var(--el-red); }
 .el-gauge-cell.step-1.active .el-gauge-label { color: #5f5138; }
-.el-gauge-cell.step-2.active .el-gauge-label { color: var(--el-good-strong); }
+.el-gauge-cell.step-2.active .el-gauge-label { color: var(--el-green); }
+
 .el-gauge-bar {
-  height: 0.62em;
+  height: 0.5em;
+  margin-top: 0.25em;
   border-radius: 1em;
-  margin-top: 0.3em;
 }
+
 .el-gauge-cell.step-0 .el-gauge-bar { background: #f3b7bd; }
 .el-gauge-cell.step-1 .el-gauge-bar { background: #ddd0ac; }
 .el-gauge-cell.step-2 .el-gauge-bar { background: #a9d8b4; }
@@ -178,257 +185,318 @@ body {
 .el-gauge-cell.step-1.active .el-gauge-bar { background: linear-gradient(90deg, #cbbd92, #a08c5a); }
 .el-gauge-cell.step-2.active .el-gauge-bar { background: linear-gradient(90deg, #7fce93, #1d9e4b); }
 
-.el-section {
-  border: 2px solid var(--el-border);
-  border-radius: 0.8em;
-  background: #fffdf6;
-  padding: 0.6em 0.8em 0.8em;
-  margin-bottom: 0.65em;
-}
-.el-section-title {
-  font-size: 1.22em;
-  font-weight: 800;
-  margin: 0 0 0.4em;
-  color: var(--el-ink);
-}
-
-/* กิจกรรมประจำวัน: ป้ายซ้าย ค่าชิดขวาระบายสีตามผล */
-.el-ritual-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 1em;
-  padding: 0.32em 0;
-  font-size: 1.12em;
-}
-.el-ritual-row > span { flex-shrink: 0; white-space: nowrap; }
-.el-ritual-row b { text-align: right; }
-
-/* กล่องข้อมูลสีตามภาพจำลอง */
-.el-boxes {
-  display: flex;
-  flex-direction: column;
-  gap: 0.55em;
-  margin-bottom: 0.65em;
-}
-.el-box {
-  border-radius: 0.75em;
-  padding: 0.55em 0.75em 0.65em;
-  font-size: 1.1em;
-  line-height: 1.6;
-  border: 2px solid transparent;
-}
-.el-box.blue { background: #dbeafe; border-color: #93c5fd; color: #173a7a; }
-.el-box.purple { background: #f0e2fd; border-color: #d3aef5; color: #5b21b6; }
-.el-box.green { background: #dcf2dc; border-color: #9fd3a8; color: #0a4d1a; }
-.el-box.yellow { background: #fdf0c8; border-color: #ecd28a; color: #7a4e00; }
-.el-box.pink { background: #fde3e8; border-color: #f3aeb9; color: #8f0013; }
-.el-box-heading { font-weight: 800; font-size: 1.08em; }
-.el-box-indent { padding-left: 1.1em; }
-/* ป้ายอยู่คอลัมน์ซ้าย ข้อความอยู่ขวา */
-.el-box-side {
+.el-rituals {
   display: grid;
-  grid-template-columns: 5.2em minmax(0, 1fr);
-  gap: 0.6em;
-  align-items: start;
 }
-.el-box-label { font-weight: 800; line-height: 1.45; }
 
-.el-entry { font-size: 1.12em; line-height: 1.65; margin: 0.45em 0; }
+.el-ritual-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.5em;
+  align-items: start;
+  padding: 0.42em 0.1em;
+  border-top: 1px solid var(--el-line);
+}
 
-/* กล่องทิศมีวงกลมเครื่องหมายถูกและกากบาทตามภาพจำลอง */
-.el-dirboxes {
+.el-ritual-row:first-child {
+  border-top: 0;
+}
+
+.el-ritual-row strong:last-child {
+  text-align: right;
+}
+
+.el-good-text { color: var(--el-green); }
+.el-bad-text { color: var(--el-red); }
+
+.el-directions {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.55em;
 }
-.el-dirbox {
+
+.el-direction {
   display: flex;
   align-items: center;
-  gap: 0.4em;
-  border-radius: 0.75em;
-  padding: 0.5em 0.55em;
-  font-size: 0.98em;
-  line-height: 1.45;
-  border: 2px solid transparent;
+  gap: 0.45em;
+  min-width: 0;
+  padding: 0.6em;
+  border: 2px solid var(--el-line);
+  border-radius: 14px;
+  font-weight: 800;
+  line-height: 1.4;
 }
-.el-dirbox.good { background: #dcf2dc; border-color: #9fd3a8; color: #0a4d1a; }
-.el-dirbox.bad { background: #fde3e8; border-color: #f3aeb9; color: #8f0013; }
-.el-dirbox b { font-size: 1.1em; white-space: nowrap; }
-.el-dirbox div { white-space: nowrap; }
-.el-dirbox svg { flex-shrink: 0; }
+
+.el-direction.good {
+  color: var(--el-green);
+  background: #e8f6e8;
+}
+
+.el-direction.bad {
+  color: var(--el-red);
+  background: #fde8e8;
+}
+
+.el-direction svg {
+  flex-shrink: 0;
+}
+
+.el-direction strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.el-fortune-entry {
+  margin: 0;
+  padding: 0.42em 0;
+  border-top: 1px solid var(--el-line);
+}
+
+.el-fortune-entry:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.el-fortune-entry:last-child {
+  padding-bottom: 0;
+}
+
+/* ส่วนพับเก็บกดเปิดทีละหัวข้อตามต้นแบบ v2 */
+.el-accordion {
+  padding: 0.5em 0.85em;
+  border: 2px solid;
+  border-radius: 16px;
+}
+
+.el-accordion summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+  font-size: 1.08em;
+  font-weight: 900;
+  line-height: 1.35;
+  cursor: pointer;
+  list-style: none;
+}
+
+.el-accordion summary::-webkit-details-marker {
+  display: none;
+}
+
+.el-accordion summary::after {
+  content: "+";
+  flex-shrink: 0;
+  font-size: 1.35em;
+  line-height: 1;
+}
+
+.el-accordion[open] summary::after {
+  content: "−";
+}
+
+.el-accordion-body {
+  padding: 0.25em 0 0.35em;
+}
+
+.el-accordion-body p {
+  margin: 0.28em 0;
+}
+
+.el-accordion.yellow { background: #fff3cf; border-color: #e7c66f; color: #76500b; }
+.el-accordion.green { background: #e8f6e8; border-color: #a7d3a7; color: #155a2e; }
+.el-accordion.blue { background: #e8f1ff; border-color: #9bbcf0; color: #153f82; }
+.el-accordion.purple { background: #f5eaff; border-color: #caa6e9; color: #5b2782; }
+.el-accordion.teal { background: #e6f4f1; border-color: #7fb8ad; color: #0f5f56; }
+.el-accordion.amber { background: #fff1d6; border-color: #e3b96a; color: #7a4e00; }
+.el-accordion.neutral { background: #f3eddf; border-color: var(--el-line); color: var(--el-ink); }
+.el-accordion.pink { background: #fdeef2; border-color: #e7a0a0; color: #8f1d27; }
 
 .el-ubakong {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.45em;
+  gap: 0.4em;
   text-align: center;
 }
+
 .el-ubakong-cell {
-  border: 2px solid var(--el-border);
+  min-height: 54px;
+  padding: 0.35em 0.05em;
+  background: #fffdf7;
+  border: 2px solid var(--el-line);
   border-radius: 0.6em;
-  padding: 0.45em 0.1em;
-  font-size: 1.05em;
-  font-weight: 700;
-  min-height: 64px;
+  font-weight: 800;
+  line-height: 1.35;
 }
-.el-ubakong-cell.good { background: #dcf2dc; }
-.el-ubakong-cell.bad { background: #fbe3e6; }
-.el-ubakong-cell.normal { background: #f3ecd9; }
-.el-ubakong-sym { font-size: 1.15em; letter-spacing: 0.08em; }
+
+.el-ubakong-cell span {
+  display: block;
+  font-size: 1.05em;
+  letter-spacing: 0.06em;
+}
+
+.el-ubakong-cell.good { background: #e8f6e8; color: var(--el-green); }
+.el-ubakong-cell.bad { background: #fde8e8; color: var(--el-red); }
+.el-ubakong-cell.normal { background: #f3eddf; color: #43566a; }
+
 .el-ubakong-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4em 1.2em;
-  margin-top: 0.5em;
-  font-size: 0.95em;
+  gap: 0.3em 1em;
+  margin-top: 0.45em;
   color: var(--el-muted);
+  font-size: 0.92em;
 }
 
-/* ตารางเดือนตามภาพจำลอง */
-.el-gridbar {
+/* ตารางเดือนอยู่ล่างสุดตามคำสั่งผู้ใช้ */
+.el-calendar {
+  padding: 0;
+  overflow: hidden;
+}
+
+.el-calendar-nav {
   display: grid;
-  grid-template-columns: 2.6em minmax(0, 1fr) 2.6em;
+  grid-template-columns: 52px minmax(0, 1fr) 52px;
   align-items: center;
-  background: var(--el-blue);
-  color: #ffffff;
-  border-radius: 0.6em 0.6em 0 0;
-  padding: 0.25em 0.3em;
-}
-.el-gridbar-title {
-  text-align: center;
-  font-size: 1.5em;
-  font-weight: 800;
-  min-width: 0;
-}
-.el-gridbar-btn {
-  min-width: 48px;
-  min-height: 52px;
-  font-size: 1.5em;
-  font-weight: 800;
-  color: #ffffff;
-  background: transparent;
-  border: none;
-  border-radius: 0.5em;
-  cursor: pointer;
-  font-family: inherit;
-}
-.el-today-btn {
-  display: block;
-  width: 100%;
-  min-height: 52px;
-  margin: 0.5em 0;
-  font-size: 1.15em;
-  font-weight: 800;
-  color: var(--el-blue-dark);
-  background: #f3ecd9;
-  border: 2px solid var(--el-blue);
-  border-radius: 0.6em;
-  cursor: pointer;
-  font-family: inherit;
+  gap: 0.5em;
+  padding: 8px;
 }
 
-.el-monthgrid {
+.el-calendar-nav button {
+  min-width: 0;
+  min-height: 52px;
+  color: var(--el-ink);
+  background: #f6efe1;
+  border: 2px solid var(--el-line);
+  border-radius: 14px;
+  font-size: 1.35em;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.el-calendar-nav h2 {
+  margin: 0;
+  text-align: center;
+  font-size: 1.25em;
+  line-height: 1.35;
+}
+
+.el-year-line {
+  text-align: center;
+  color: var(--el-muted);
+  font-size: 0.95em;
+  line-height: 1.4;
+}
+
+.el-weekdays,
+.el-days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 3px;
 }
-.el-monthgrid-head {
-  text-align: center;
-  font-weight: 800;
-  font-size: 1.08em;
+
+.el-weekdays div {
+  padding: 0.5em 0;
   color: #ffffff;
-  background: var(--el-blue-dark);
-  padding: 0.32em 0;
-}
-.el-cell {
-  min-height: 64px;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.2em 0.05em;
-  background: #ffffff;
-  border: 2px solid #e7dec6;
-  border-radius: 0.45em;
-  cursor: pointer;
-  font-family: inherit;
-  color: var(--el-ink);
-}
-.el-cell.sun .el-cell-num { color: #d92b3a; }
-.el-cell.sat .el-cell-num { color: #1d4ed8; }
-/* วันที่เลือกพื้นแดงทึบมุมมนตามภาพจำลอง */
-.el-cell.selected {
-  background: #e01e2b;
-  border-color: #e01e2b;
-}
-.el-cell.selected .el-cell-num { color: #ffffff; }
-.el-cell-empty { min-height: 64px; background: #f7f1de; border-radius: 0.45em; }
-.el-cell-num {
-  font-size: 1.45em;
+  background: var(--el-navy);
+  text-align: center;
   font-weight: 800;
-  line-height: 1.3;
-  min-width: 1.8em;
-  text-align: center;
-  border-radius: 50%;
-  padding: 0.08em 0.15em;
-}
-/* วันนี้มีวงแหวนน้ำเงินแยกจากวันที่เลือก */
-.el-cell-num.today { box-shadow: inset 0 0 0 3px var(--el-blue); }
-.el-cell.selected .el-cell-num.today { box-shadow: inset 0 0 0 3px #ffffff; }
-
-.el-colophon {
-  text-align: center;
-  color: var(--el-muted);
-  font-size: 0.95em;
-  margin-top: 0.7em;
+  line-height: 1.35;
 }
 
-/* แถบล่างสีน้ำเงินเข้มตามภาพจำลอง ลายดอกบัวสองข้าง */
-.el-bottombar {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: 0;
-  width: 100%;
-  max-width: 760px;
-  display: grid;
-  grid-template-columns: auto 1fr 1fr 1fr auto;
-  align-items: center;
-  gap: 0.45em;
-  background: linear-gradient(180deg, var(--el-blue), var(--el-blue-dark));
-  padding: 0.55em 0.5em calc(0.55em + env(safe-area-inset-bottom));
-  z-index: 10;
+.el-days button,
+.el-day-empty {
+  min-height: 62px;
 }
-.el-lotus { display: flex; align-items: center; }
-.el-bottom-btn {
-  min-height: 60px;
+
+.el-days button {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.05em;
-  font-family: inherit;
-  font-size: 0.98em;
-  font-weight: 700;
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.10);
-  border: 2px solid rgba(255, 255, 255, 0.75);
-  border-radius: 0.8em;
-  cursor: pointer;
-  padding: 0.3em 0.2em;
   min-width: 0;
-  white-space: nowrap;
+  padding: 0.25em 0.05em;
+  color: var(--el-ink);
+  background: #fffdf8;
+  border: 1px solid var(--el-line);
+  font-weight: 800;
+  cursor: pointer;
 }
-.el-bottom-btn:disabled { opacity: 0.45; cursor: default; }
-.el-bottom-btn-big { font-size: 1.5em; font-weight: 800; line-height: 1.2; }
 
-button:focus-visible {
-  outline: 3px solid #f2b705;
+.el-day-empty {
+  background: #fffdf8;
+  border: 1px solid var(--el-line);
+}
+
+.el-day-num {
+  font-size: 1.1em;
+  line-height: 1.3;
+}
+
+.el-days button.sun { color: var(--el-red); }
+.el-days button.sat { color: #174fbb; }
+
+.el-days button.selected {
+  background: #e5efff;
+  outline: 3px solid var(--el-navy);
+  outline-offset: -4px;
+}
+
+.el-days button.today .el-day-num {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+
+/* แถบล่างคงที่ปุ่มกลับมาวันนี้เต็มความกว้างตามต้นแบบ v2 */
+.el-footer {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 10;
+  width: 100%;
+  max-width: 760px;
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  background: var(--el-navy-dark);
+  border-top: 3px solid #d6c8aa;
+  transform: translateX(-50%);
+}
+
+.el-footer button {
+  width: 100%;
+  min-height: 52px;
+  color: var(--el-navy-dark);
+  background: #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.67);
+  border-radius: 14px;
+  font-size: 1.15em;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+button:focus-visible,
+summary:focus-visible {
+  outline: 4px solid #e2a900;
   outline-offset: 2px;
 }
 
-@media (max-width: 420px) {
-  .el-paper { padding: 0.5em 0.4em 0.9em; }
-  .el-box-side { grid-template-columns: 4.6em minmax(0, 1fr); }
-  .el-lotus svg { width: 1.7em; height: 1.3em; }
+@media (min-width: 600px) {
+  .el-main {
+    padding: 1em 1em 5.4em;
+  }
+
+  .el-days button,
+  .el-day-empty {
+    min-height: 72px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition: background-color 0.15s ease, transform 0.15s ease;
+  }
+
+  button:active {
+    transform: scale(0.98);
+  }
 }
