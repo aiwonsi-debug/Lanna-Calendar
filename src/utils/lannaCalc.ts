@@ -558,55 +558,58 @@ export function getUbakong(dow: number, hour: number) {
 }
 
 export function getDailyRituals(dow: number) {
+  // ชุดล้านนา: ตัดผมและตัดเล็บจากโคลงพับสาวัดเมืองราม อำเภอเวียงสา จังหวัดน่าน
+  // สระผมและนุ่งผ้าใหม่จากตารางกิจกรรมวันดีตำราล้านนาโบราณ
+  // ก่อนเดินทางจากวันแป๊ยามตำราล้านนา
   const rituals: Record<number, { title: string; description: string }[]> = {
     0: [ // Sunday
-      { title: "ตัดผม", description: "อายุยืน" },
-      { title: "ตัดเล็บ", description: "มีศัตรูมาก (ไม่ดี)" },
-      { title: "ทาน้ำมัน", description: "จะหายโฉม (ไม่ดี)" },
-      { title: "นุ่งผ้าใหม่", description: "ชนะศัตรู" },
-      { title: "ก่อนเดินทาง", description: "อ่านใส่หัวเสียก่อนจึงไป" }
+      { title: "ตัดผม", description: "สง่างาม อายุยืน" },
+      { title: "ตัดเล็บ", description: "ไม่ดี ศัตรูครอบคืน" },
+      { title: "สระผม", description: "วันดี" },
+      { title: "นุ่งผ้าใหม่", description: "วันดี" },
+      { title: "ก่อนเดินทาง", description: "เอามือลูบหัว 3 ครั้งแล้วจึงไป" }
     ],
     1: [ // Monday
-      { title: "ตัดผม", description: "มีภัย (ไม่ดี)" },
-      { title: "ตัดเล็บ", description: "คนจะรัก" },
-      { title: "ทาน้ำมัน", description: "ชอบใจคน" },
-      { title: "นุ่งผ้าใหม่", description: "ชอบใจคนรัก" },
-      { title: "ก่อนเดินทาง", description: "แต่งตัวแล้วนอนเสียก่อนจึงไป" }
+      { title: "ตัดผม", description: "ไม่ดี อย่าตัด" },
+      { title: "ตัดเล็บ", description: "มีลาภมาก" },
+      { title: "สระผม", description: "วันดี" },
+      { title: "นุ่งผ้าใหม่", description: "วันดี" },
+      { title: "ก่อนเดินทาง", description: "เอนหลังนอน 1 นาทีแล้วจึงไป" }
     ],
     2: [ // Tuesday
-      { title: "ตัดผม", description: "มีศัตรูมาก (ไม่ดี)" },
-      { title: "ตัดเล็บ", description: "จะฉิบหาย (ไม่ดี)" },
-      { title: "ทาน้ำมัน", description: "จากกันมิดี (ไม่ดี)" },
-      { title: "นุ่งผ้าใหม่", description: "จะมีทุกข์ (ไม่ดี)" },
-      { title: "ก่อนเดินทาง", description: "กินน้ำเสียก่อนจึงไป" }
+      { title: "ตัดผม", description: "ดี ควรตัด" },
+      { title: "ตัดเล็บ", description: "ไม่ดี เสียของเครื่องประดับ" },
+      { title: "สระผม", description: "วันดี" },
+      { title: "นุ่งผ้าใหม่", description: "วันดี" },
+      { title: "ก่อนเดินทาง", description: "ดื่มน้ำ 3 กลืนแล้วจึงไป" }
     ],
     3: [ // Wednesday
-      { title: "ตัดผม", description: "จะมีความ (ไม่ดี)" },
-      { title: "ตัดเล็บ", description: "จำเริญสวัสดิ์" },
-      { title: "ทาน้ำมัน", description: "สุขสวัสดี" },
-      { title: "นุ่งผ้าใหม่", description: "มีสุขสวัสดิ์" },
-      { title: "ก่อนเดินทาง", description: "ให้คนทั้งหลายกินข้าวแล้วจึงไป" }
+      { title: "ตัดผม", description: "ไม่ดี เจ็บป่วย" },
+      { title: "ตัดเล็บ", description: "อายุยืน สมบัติมั่งมูล" },
+      { title: "สระผม", description: "ไม่ใช่วันดี" },
+      { title: "นุ่งผ้าใหม่", description: "ไม่ใช่วันดี" },
+      { title: "ก่อนเดินทาง", description: "กินข้าว 3 กำแล้วจึงไป" }
     ],
     4: [ // Thursday
-      { title: "ตัดผม", description: "เทพยุดารักษา" },
-      { title: "ตัดเล็บ", description: "จะมีลูกมาก" },
-      { title: "ทาน้ำมัน", description: "เทพยุดารักษา" },
-      { title: "นุ่งผ้าใหม่", description: "สวัสดิ์" },
-      { title: "ก่อนเดินทาง", description: "หยิบเอาเถ้าขาวเจิมหน้าผากแล้วจึงไป" }
+      { title: "ตัดผม", description: "เทวดาคุ้มครอง" },
+      { title: "ตัดเล็บ", description: "ไม่ดี เสียสมบัติบริวาร" },
+      { title: "สระผม", description: "วันดี" },
+      { title: "นุ่งผ้าใหม่", description: "วันดี" },
+      { title: "ก่อนเดินทาง", description: "เอาขี้เถ้ากลางเตาทาแขนแล้วจึงไป" }
     ],
     5: [ // Friday
-      { title: "ตัดผม", description: "อาหารมาก" },
-      { title: "ตัดเล็บ", description: "อาหารมาก" },
-      { title: "ทาน้ำมัน", description: "อาหารมาก" },
-      { title: "นุ่งผ้าใหม่", description: "มีสุข" },
-      { title: "ก่อนเดินทาง", description: "ทำเครื่องหอมแล้วจึงไป" }
+      { title: "ตัดผม", description: "มีลาภ สุขเจริญมั่งคั่ง" },
+      { title: "ตัดเล็บ", description: "ไม่ดี โทษหนัก" },
+      { title: "สระผม", description: "วันดี" },
+      { title: "นุ่งผ้าใหม่", description: "วันดี" },
+      { title: "ก่อนเดินทาง", description: "ไหว้พระเจ้าก่อนแล้วจึงไป" }
     ],
     6: [ // Saturday
-      { title: "ตัดผม", description: "สิทธิทุกวัน" },
-      { title: "ตัดเล็บ", description: "จะเจ็บไข้มิดี (ไม่ดี)" },
-      { title: "ทาน้ำมัน", description: "สาระพัดประสิทธิ" },
-      { title: "นุ่งผ้าใหม่", description: "ตัวตาย (ไม่ดี)" },
-      { title: "ก่อนเดินทาง", description: "ทำเป็นโกรธวิวาทก่อนจึงไป" }
+      { title: "ตัดผม", description: "มีอำนาจ เป็นที่เกรงขาม" },
+      { title: "ตัดเล็บ", description: "ห้ามตัด" },
+      { title: "สระผม", description: "วันดี" },
+      { title: "นุ่งผ้าใหม่", description: "ไม่ใช่วันดี" },
+      { title: "ก่อนเดินทาง", description: "เอามือตบขา 3 ครั้งแล้วจึงไป" }
     ]
   };
   return rituals[dow] || [];
